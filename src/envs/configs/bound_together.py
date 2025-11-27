@@ -88,7 +88,9 @@ def get_config():
   config.com_perturbation_lb = np.array([0., 0., 0., 0., -4., 0.])
   config.com_perturbation_ub = np.array([0., 0., 0., 0., 4., 0.])
   config.com_perturbation_refresh_rate = 2
-  config.randomize_com = False
+  config.randomize_com = True
+  config.randomize_mass = True
+  config.mass_perturbation_range = [-0.75, 0.75] # kg
 
   config.foot_friction = 1.  #0.7
   config.base_position_kp = np.array([0., 0., 50.])

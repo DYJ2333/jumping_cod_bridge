@@ -41,6 +41,11 @@ def main(argv):
       # Ensure selected_difficulty exists
       if not config.environment.terrain.get('selected_difficulty', None):
         config.environment.terrain.selected_difficulty = 0.5
+      
+      if FLAGS.terrain == 'multiple_desk':
+        config.environment.terrain.num_rows = 1
+        config.environment.terrain.num_cols = 1
+        config.environment.terrain.max_init_level = 1
 
   logdir = os.path.join(FLAGS.logdir, config.training.runner.experiment_name,
                         datetime.now().strftime("%Y_%m_%d_%H_%M_%S"))

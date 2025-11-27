@@ -252,7 +252,8 @@ class Terrain:
       num_small = 10
       # Random spacing between 0.05 and 0.15 with 0.01 step
       # spacing = np.random.choice(np.arange(5, 16)) / 100.0
-      spacing = 0.05 + difficulty * 0.10
+      # spacing = 0.05 + difficulty * 0.10
+      spacing = 0.15
       front_offset = spacing
       last_platform_dist = multiple_desk_terrain(terrain,
                             main_height=main_height,

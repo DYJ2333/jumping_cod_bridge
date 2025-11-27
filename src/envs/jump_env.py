@@ -130,7 +130,9 @@ class JumpEnv:
         motor_torque_delay_steps=self._config.get('motor_torque_delay_steps',
                                                   0),
         camera_config=self._config.get('camera_config', None),
-        randomize_com=self._config.get('randomize_com', False))
+        randomize_com=self._config.get('randomize_com', False),
+        randomize_mass=self._config.get('randomize_mass', False),
+        mass_perturbation_range=self._config.get('mass_perturbation_range', [-0.5, 0.5]))
     strength_ratios = self._config.get('motor_strength_ratios', 0.7)
     if isinstance(strength_ratios, Sequence) and len(strength_ratios) == 2:
       ratios = torch_rand_float(lower=to_torch([strength_ratios[0]],
@@ -276,8 +278,8 @@ class JumpEnv:
     if self._config.terrain.type == 'plane':
       plane_params = self._gymapi.PlaneParams()
       plane_params.normal = self._gymapi.Vec3(0.0, 0.0, 1.0)
-      plane_params.static_friction = 1.
-      plane_params.dynamic_friction = 1.
+      plane_params.static_friction = 1.25
+      plane_params.dynamic_friction = 1.25
       plane_params.restitution = self._config.terrain.restitution
       self._gym.add_ground(self._sim, plane_params)
       self._terrain = None
@@ -293,8 +295,8 @@ class JumpEnv:
       hf_params.transform.p.x = -self._config.terrain.border_size
       hf_params.transform.p.y = -self._config.terrain.border_size
       hf_params.transform.p.z = 0.0
-      hf_params.static_friction = 1.
-      hf_params.dynamic_friction = 1.
+      hf_params.static_friction = 1.25
+      hf_params.dynamic_friction = 1.25
       hf_params.restitution = self._config.terrain.restitution
       self._gym.add_heightfield(self._sim, self._terrain.height_samples,
                                 hf_params)
@@ -308,8 +310,8 @@ class JumpEnv:
       tm_params.transform.p.x = -self._config.terrain.border_size
       tm_params.transform.p.y = -self._config.terrain.border_size
       tm_params.transform.p.z = 0.0
-      tm_params.static_friction = 0.99
-      tm_params.dynamic_friction = 0.99
+      tm_params.static_friction = 0.99 * 1.25
+      tm_params.dynamic_friction = 0.99 * 1.25
       tm_params.restitution = self._config.terrain.restitution
       self._gym.add_triangle_mesh(self._sim,
                                   self._terrain.vertices.flatten(order='C'),
@@ -366,17 +368,18 @@ class JumpEnv:
       # sobol_points = torch.zeros((self._num_envs, 2), device=self._device)
       # init_positions[:, :2] += sobol_points
       
-      # Add random offset: x or y axis, +/- 0.2m
-      # 0: +x, 1: -x, 2: +y, 3: -y
-      offset_choices = torch.randint(0, 4, (self._num_envs,), device=self._device)
+      # Add random offset: x or y axis, within 0.2m
+      # Randomly choose axis: 0 for x, 1 for y
+      axis_choices = torch.randint(0, 2, (self._num_envs,), device=self._device)
+      
+      # Random offset between -0.2 and 0.2
+      offsets = (torch.rand(self._num_envs, device=self._device) * 0.4) - 0.2
       
       x_offsets = torch.zeros(self._num_envs, device=self._device)
       y_offsets = torch.zeros(self._num_envs, device=self._device)
       
-      x_offsets[offset_choices == 0] = 0.2
-      x_offsets[offset_choices == 1] = -0.2
-      y_offsets[offset_choices == 2] = 0.2
-      y_offsets[offset_choices == 3] = -0.2
+      x_offsets[axis_choices == 0] = offsets[axis_choices == 0]
+      y_offsets[axis_choices == 1] = offsets[axis_choices == 1]
       
       init_positions[:, 0] += x_offsets
       init_positions[:, 1] += y_offsets

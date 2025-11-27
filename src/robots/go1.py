@@ -51,7 +51,9 @@ class Go1(Robot):
                terrain: Any,
                motor_torque_delay_steps: int = 0,
                camera_config: Union[ml_collections.ConfigDict, None] = None,
-               randomize_com: bool = False):
+               randomize_com: bool = False,
+               randomize_mass: bool = False,
+               mass_perturbation_range: Sequence[float] = [-0.5, 0.5]):
 
     motors = MotorGroup(device=sim_config.sim_device,
                         num_envs=num_envs,
@@ -270,7 +272,9 @@ class Go1(Robot):
                      ],
                      terrain=terrain,
                      camera_config=camera_config,
-                     randomize_com=randomize_com)
+                     randomize_com=randomize_com,
+                     randomize_mass=randomize_mass,
+                     mass_perturbation_range=mass_perturbation_range)
 
   @property
   def hip_positions_in_body_frame(self):

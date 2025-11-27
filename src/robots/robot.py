@@ -31,7 +31,9 @@ class Robot:
                thigh_names: List[str],
                terrain: Any,
                camera_config: ml_collections.ConfigDict,
-               randomize_com: bool = False):
+               randomize_com: bool = False,
+               randomize_mass: bool = False,
+               mass_perturbation_range: List[float] = [-0.5, 0.5]):
     """Initializes the robot class."""
     from isaacgym import gymapi, gymtorch
     self._gymapi = gymapi
@@ -51,6 +53,8 @@ class Robot:
     self._terrain = terrain
     self._camera_config = camera_config
     self._randomize_com = randomize_com
+    self._randomize_mass = randomize_mass
+    self._mass_perturbation_range = mass_perturbation_range
     
     # Camera mode: 'follow' for following robot, 'free' for free camera
     # Default to 'free' so the viewer camera does not automatically follow the robot.
@@ -120,6 +124,17 @@ class Robot:
         com_shift = np.random.uniform(low=[-0.046, -0.03, -0.03],
                                       high=[0.046, 0.03, 0.03])
         body_props[0].com += self._gymapi.Vec3(*com_shift)
+        self._gym.set_actor_rigid_body_properties(env_handle,
+                                                  actor_handle,
+                                                  body_props,
+                                                  recomputeInertia=True)
+
+      if self._randomize_mass:
+        body_props = self._gym.get_actor_rigid_body_properties(
+            env_handle, actor_handle)
+        mass_shift = np.random.uniform(low=self._mass_perturbation_range[0],
+                                       high=self._mass_perturbation_range[1])
+        body_props[0].mass += mass_shift
         self._gym.set_actor_rigid_body_properties(env_handle,
                                                   actor_handle,
                                                   body_props,
