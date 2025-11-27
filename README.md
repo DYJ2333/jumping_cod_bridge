@@ -13,7 +13,7 @@ Please see our [read_the_docs](https://jumping-cod.readthedocs.io/en/latest/) si
 
 
 *********************
-modification: when using multiple_desk terrain for training, only use one terrain block, each robot example (num_envs) will be initialized on it; Increase the robot's trunk weight to 11+kg to consider the weight of loading; The centroid position was slightly shifted upwards, and centroid randomization and mass randomization were enabled; disable the random initializaton of gaps, fixed at 0.15m.
+modification: when using multiple_desk terrain for training, only use one terrain block, each robot example (num_envs) will be initialized on it; Increase the robot's trunk weight to 11+kg to consider the weight of loading; The centroid position was slightly shifted upwards, and centroid randomization and mass randomization were enabled; disable the random initializaton of gaps, fixed at 0.15m; Increase surface roughness by 25%.
 
 training command:
 python -m src.agents.ppo.train --load_checkpoint=logs/go1_single_jump/2025_11_23_16_14_41/model_4200.pt --num_envs=1024 --show_gui=False --use_gpu=True --terrain=multiple_desk
