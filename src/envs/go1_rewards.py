@@ -192,7 +192,7 @@ class Go1Rewards:
     return -(ang_vel_diff + lin_vel_diff)
 
   def fixed_speed_reward(self):
-    return -torch.square(self._robot.base_velocity_body_frame[:, 0] - 0.5)
+    return -torch.square(self._robot.base_velocity_body_frame[:, 0] - 0.7)
 
   def low_height_penalty_reward(self):
     base_height = self._robot.base_position_world[:, 2]
@@ -202,7 +202,7 @@ class Go1Rewards:
     else:
       terrain_height = torch.zeros_like(base_height)
     rel_height = base_height - terrain_height
-    return -torch.square(torch.clip(0.25 - rel_height, min=0.))
+    return -torch.square(torch.clip(0.2 - rel_height, min=0.))
 
   def orientation_penalty_reward(self):
     return -torch.sum(torch.square(self._robot.base_orientation_rpy[:, :2]), dim=1)
@@ -266,3 +266,11 @@ class Go1Rewards:
     no_contact = torch.sum(self._env.gait_generator.desired_contact_state, dim=1) == 0
     
     return (in_gap * no_contact).float()
+
+  def lateral_vel_reward(self):
+    return -torch.square(self._robot.base_velocity_body_frame[:, 1])
+
+  def hip_spread_reward(self):
+    # Penalize hip abduction/adduction (indices 0, 3, 6, 9)
+    abduction_indices = [0, 3, 6, 9]
+    return -torch.sum(torch.square(self._robot.motor_positions[:, abduction_indices]), dim=1)

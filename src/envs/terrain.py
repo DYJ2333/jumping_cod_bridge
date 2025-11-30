@@ -255,7 +255,7 @@ class Terrain:
       # spacing = 0.05 + difficulty * 0.10
       spacing = 0.15
       front_offset = spacing
-      last_platform_dist = multiple_desk_terrain(terrain,
+      last_platform_dist, desk_trimeshes = multiple_desk_terrain(terrain,
                             main_height=main_height,
                             main_size=(main_size_x, main_size_y),
                             small_height=small_height,
@@ -265,6 +265,11 @@ class Terrain:
                             front_offset=front_offset)
       if last_platform_dist is not None:
         metadata['last_platform_dist'] = last_platform_dist
+      if desk_trimeshes:
+        if additional_trimeshes is None:
+          additional_trimeshes = desk_trimeshes
+        else:
+          additional_trimeshes = combine_trimeshes(additional_trimeshes, desk_trimeshes)
     elif terrain_type == 'gap':
       gap_size = 0.01 + 1. * difficulty
       gap_depth = 0.4
@@ -577,25 +582,33 @@ def multiple_desk_terrain(terrain,
     draw_w = small_w
     draw_l = small_l
 
-  # # Debug prints to help verify sizes and placements at runtime
-  # try:
-  #   print(f"[multiple_desk_terrain] h_scale={h_scale}, v_scale={v_scale}")
-  #   print(f"[multiple_desk_terrain] main_size(m)={main_size}, main_w(px)={main_w}, main_l(px)={main_l}, main_h_units={main_h_units}")
-  #   print(f"[multiple_desk_terrain] small_size(m)={small_size}, small_w(px)={small_w}, small_l(px)={small_l}, draw_w(px)={draw_w}, draw_l(px)={draw_l}, small_h_units={small_h_units}, rotate_small={rotate_small}")
-  #   print(f"[multiple_desk_terrain] spacing_px={spacing_px}, front_offset_px={front_offset_px}, terrain.width={terrain.width}, terrain.length={terrain.length}")
-  # except Exception:
-  #   pass
-
   # center indices
   cx = terrain.width // 2
   cy = terrain.length // 2
+
+  trimeshes = []
 
   # place main platform centered at (cx, cy)
   x1 = max(0, cx - main_w // 2)
   x2 = min(terrain.width, cx + (main_w + 1) // 2)
   y1 = max(0, cy - main_l // 2)
   y2 = min(terrain.length, cy + (main_l + 1) // 2)
-  terrain.height_field_raw[x1:x2, y1:y2] = main_h_units
+  
+  # Add box trimesh for main platform
+  box_w = (x2 - x1) * h_scale
+  box_l = (y2 - y1) * h_scale
+  box_h = main_height
+  center_x = (x1 + x2) / 2 * h_scale
+  center_y = (y1 + y2) / 2 * h_scale
+  center_z = box_h / 2
+  trimeshes.append(box_trimesh([box_w, box_l, box_h], [center_x, center_y, center_z]))
+
+  # Shrink heightfield to hide slopes inside the box
+  hx1 = min(x1 + 1, x2)
+  hx2 = max(x2 - 1, hx1)
+  hy1 = min(y1 + 1, y2)
+  hy2 = max(y2 - 1, hy1)
+  terrain.height_field_raw[hx1:hx2, hy1:hy2] = main_h_units
 
   # starting x for first small platform: just in front of main platform (positive x)
   current_x = x2 + front_offset_px
@@ -627,14 +640,30 @@ def multiple_desk_terrain(terrain,
     sy1 = max(0, cy - current_draw_l // 2)
     sy2 = min(terrain.length, sy1 + current_draw_l)
 
-    terrain.height_field_raw[sx1_clamped:sx2_clamped, sy1:sy2] = small_h_units
+    # Add box trimesh for small platform
+    box_w = (sx2_clamped - sx1_clamped) * h_scale
+    box_l = (sy2 - sy1) * h_scale
+    box_h = small_height
+    center_x = (sx1_clamped + sx2_clamped) / 2 * h_scale
+    center_y = (sy1 + sy2) / 2 * h_scale
+    center_z = box_h / 2
+    trimeshes.append(box_trimesh([box_w, box_l, box_h], [center_x, center_y, center_z]))
+
+    # Shrink heightfield
+    shx1 = min(sx1_clamped + 1, sx2_clamped)
+    shx2 = max(sx2_clamped - 1, shx1)
+    shy1 = min(sy1 + 1, sy2)
+    shy2 = max(sy2 - 1, shy1)
+    terrain.height_field_raw[shx1:shx2, shy1:shy2] = small_h_units
 
   # Calculate distance to the start of the last platform from the center
   # The last platform started at sx1 (in the last iteration)
   # sx1 is in pixels. Center is cx.
   # Distance in meters = (sx1 - cx) * h_scale
   last_platform_dist = (sx1 - cx) * h_scale
-  return last_platform_dist
+  
+  combined_trimesh = combine_trimeshes(*trimeshes) if trimeshes else None
+  return last_platform_dist, combined_trimesh
 
 
 def pit_terrain(terrain, depth, platform_width=1., platform_length=1.):

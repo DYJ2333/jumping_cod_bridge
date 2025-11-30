@@ -228,6 +228,15 @@ class JumpEnv:
         'camera_dt', 0.1) / self._config.get('env_dt', 0.01)
     self._resample_command(torch.arange(self._num_envs, device=self._device))
 
+    # Modify rewards for multiple_desk terrain
+    if self._config.terrain.selected_type == 'multiple_desk':
+      new_rewards = []
+      for name, scale in self._config.rewards:
+        if name == 'enter_last_platform':
+          continue
+        new_rewards.append((name, scale))
+      self._config.rewards = new_rewards
+
     # Modify rewards for two_desk terrain
     if self._config.terrain.selected_type == 'two_desk':
       new_rewards = []
@@ -528,12 +537,19 @@ class JumpEnv:
     self._init_positions[env_ids] = self._terrain.env_origins[
         self._terrain_levels[env_ids], self._terrain_types[env_ids]]
 
+    if self._config.terrain.selected_type == 'multiple_desk':
+      # Add random offset to x and y, range [-0.5, 0.5]
+      random_offset = (torch.rand((len(env_ids), 2), device=self._device) - 0.5) * 1.0
+      self._init_positions[env_ids, :2] += random_offset
+      # Force Z height to platform height (1.0) because env_origins might pick up the ground level (0.0)
+      self._init_positions[env_ids, 2] = 1.0
+
     # sobol_points = self._sobol_engine.draw(len(env_ids))
     # sobol_points = (sobol_points - 0.5) * 2.5  #* 0 + 0.97
     # self._init_positions[env_ids, :2] += to_torch(sobol_points,
     #                                               device=self._device)
 
-    self._init_positions[:, 2] += 0.268
+    self._init_positions[env_ids, 2] += 0.268
     self._robot.update_init_positions(env_ids, self._init_positions[env_ids])
 
   def reset_idx(self, env_ids) -> torch.Tensor:

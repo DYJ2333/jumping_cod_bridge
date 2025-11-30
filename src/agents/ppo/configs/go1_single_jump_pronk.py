@@ -23,8 +23,8 @@ def get_training_config():
   alg_config.clip_param = 0.2
   alg_config.entropy_coef = 0.01
   alg_config.num_learning_epochs = 5
-  alg_config.num_mini_batches = 4
-  alg_config.learning_rate = 1e-3
+  alg_config.num_mini_batches = 40
+  alg_config.learning_rate = 3e-4
   alg_config.schedule = "adaptive"
   alg_config.gamma = 0.99
   alg_config.lam = 0.95
@@ -35,7 +35,7 @@ def get_training_config():
   runner_config = ConfigDict()
   runner_config.policy_class_name = "ActorCritic"
   runner_config.algorithm_class_name = "PPO"
-  runner_config.num_steps_per_env = 24
+  runner_config.num_steps_per_env = 100
   runner_config.save_interval = 50
   runner_config.experiment_name = "go1_single_jump"
   runner_config.max_iterations = 3500

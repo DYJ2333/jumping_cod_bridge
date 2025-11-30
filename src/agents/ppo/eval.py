@@ -29,6 +29,7 @@ flags.DEFINE_integer("num_envs", 1,
 flags.DEFINE_bool("save_traj", False, "whether to save trajectory.")
 flags.DEFINE_bool("use_contact_sensor", True, "whether to use contact sensor.")
 flags.DEFINE_string("terrain", None, "(optional) select a specific terrain type (overrides proportions)")
+flags.DEFINE_string("camera_mode", "free", "Camera mode: 'follow' or 'free'.")
 
 FLAGS = flags.FLAGS
 
@@ -113,6 +114,9 @@ def main(argv):
                          show_gui=FLAGS.show_gui,
                          use_real_robot=FLAGS.use_real_robot)
   env = env_wrappers.RangeNormalize(env)
+  if FLAGS.show_gui:
+    env.robot.camera_mode = FLAGS.camera_mode
+
   if FLAGS.use_real_robot:
     env.robot.state_estimator.use_external_contact_estimator = (
         not FLAGS.use_contact_sensor)

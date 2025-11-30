@@ -90,7 +90,7 @@ def get_config():
   config.com_perturbation_refresh_rate = 2
   config.randomize_com = True
   config.randomize_mass = True
-  config.mass_perturbation_range = [-0.75, 0.75] # kg
+  config.mass_perturbation_range = [-0.25, 0.25] # kg
 
   config.foot_friction = 1.  #0.7
   config.base_position_kp = np.array([0., 0., 50.])
@@ -111,11 +111,11 @@ def get_config():
   config.terminate_on_body_contact = True
   config.terminate_on_limb_contact = False
   config.use_penetrating_contact = False
-
+                                                             
   config.terrain = get_terrain_config()
 
   config.rewards = [
-      ('alive', 0.02),
+      ('alive', 0.015),
       ('upright', 0.02),
       ('contact_consistency', 0.008),
       # ('energy_consumption', 1e-6),
@@ -127,16 +127,18 @@ def get_config():
       # ('com_distance_to_goal_squared', 0.016),
       # ('vertical_distance', 0.016),
       ('fixed_speed', 0.2), # Added fixed speed reward
-      ('com_yaw', 0.02),
+      ('com_yaw', 0.1),
+      ('lateral_vel', 0.02),
+      ('hip_spread', 0.02),#penalize hip abduction/adduction
       # ('body_contact', 0.1),
       # ('friction_cone', 0.008)
-      ('com_height', 0.01),
-      ('low_height_penalty', 0.2),
-      ('orientation_penalty', 0.1),
-      ('platform_progress', 5.0),
-      ('platform_dwell_time', 0.01),
+      ('com_height', 0.02),
+      ('low_height_penalty', 5.0),
+      ('orientation_penalty', 0.18),
+      ('platform_progress', 7.0),
+      ('platform_dwell_time', 0.012),
       ('qp_cost', 1e-4),
-      ('enter_last_platform', 1.0),
+      ('enter_last_platform', 0),
       # ('vel_command', 0.002)
       # ('foot_force', 0.002),
       # ('swing_foot_vel', 0.002),
